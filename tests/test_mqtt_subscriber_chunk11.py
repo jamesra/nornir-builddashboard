@@ -293,8 +293,15 @@ class TestRetainedClear(SubscriberTestCase):
 
         self.assertTrue(self.subscriber.clear_retained("R1"))
 
-        self.subscriber._client.publish.assert_called_once_with(
-            "nornir/run/R1/meta", payload=b"", qos=1, retain=True)
+        self.assertEqual(
+            [c.args[0] for c in self.subscriber._client.publish.call_args_list],
+            ["nornir/run/R1/meta", "nornir/run/R1/notes"])
+        for call in self.subscriber._client.publish.call_args_list:
+            self.assertEqual(call.kwargs, {"payload": b"", "qos": 1, "retain": True})
+
+    def test_notes_messages_do_not_create_a_run(self) -> None:
+        self.subscriber._handle_message("nornir/run/R9/notes", b"owner RC1")
+        self.assertIsNone(self.store.get_run("R9"))
 
     def test_broker_rejection_is_reported(self) -> None:
         self.subscriber._client = MagicMock()

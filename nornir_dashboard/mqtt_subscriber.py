@@ -21,9 +21,9 @@ logger = logging.getLogger(__name__)
 # down is dropped silently and the deleted run reappears on the next reconnect.
 _RETAINED_CLEAR_QOS = 1
 
-# Only the ``meta`` leaf is published with retain=True by
-# nornir_shared.mqtt_telemetry, so it is the only leaf a clear has to target.
-_RETAINED_LEAVES = ("meta",)
+# The retained leaves a clear of a deleted run has to target: ``meta`` (published by
+# nornir_shared.mqtt_telemetry) and ``notes`` (plain text written by whoever owns the job).
+_RETAINED_LEAVES = ("meta", "notes")
 
 # High-churn telemetry: project into run summary + live WS, but do not append to
 # the SQLite transcript. Otherwise iterate_progress floods prune away real errors.
@@ -267,6 +267,11 @@ class MqttSubscriber:
     def _handle_message(self, topic: str, raw_payload: bytes) -> None:
         run_id, leaf = self._parse_topic(topic)
         if run_id is None or leaf is None:
+            return
+
+        # Notes are plain text for subscribers that want them; the dashboard does not show them, and they must not
+        # create a run row or a transcript entry.
+        if leaf == "notes":
             return
 
         # Empty retained clear for deleted runs — ignore.
