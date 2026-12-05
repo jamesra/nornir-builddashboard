@@ -479,8 +479,9 @@ class MqttSubscriber:
             fields["current_stage"] = new_stage
             fields.update(_location_fields(payload))
             if event_type == "stage_failed":
-                # PipelineManager raises PipelineError right after publishing
-                # this, so the run really is over; without a status write the
+                # PipelineManager re-raises the stage's failure right after publishing
+                # this (as PipelineError without -debug for non-generator stages, the
+                # original exception otherwise), so the run really is over; without a status write the
                 # sidebar kept rendering it as running until unrelated meta
                 # happened to arrive. error_count is deliberately not touched:
                 # the same failure is also published as a log/error line, which
