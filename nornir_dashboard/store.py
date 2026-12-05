@@ -86,13 +86,18 @@ RUNS_LIMIT_MAX = 1000
 RUNS_LIMIT_DEFAULT = 200
 
 
-def clamp_events_limit(limit: int) -> int:
-    """Clamp a per-request event page size to a safe range."""
+def _clamp_limit(limit: int, maximum: int) -> int:
+    """Clamp ``limit`` to ``1..maximum``."""
     if limit < 1:
         return 1
-    if limit > EVENTS_LIMIT_MAX:
-        return EVENTS_LIMIT_MAX
+    if limit > maximum:
+        return maximum
     return limit
+
+
+def clamp_events_limit(limit: int) -> int:
+    """Clamp a per-request event page size to a safe range."""
+    return _clamp_limit(limit, EVENTS_LIMIT_MAX)
 
 
 def clamp_runs_limit(limit: int) -> int:
@@ -105,11 +110,7 @@ def clamp_runs_limit(limit: int) -> int:
         limit = int(limit)
     except (TypeError, ValueError):
         return RUNS_LIMIT_DEFAULT
-    if limit < 1:
-        return 1
-    if limit > RUNS_LIMIT_MAX:
-        return RUNS_LIMIT_MAX
-    return limit
+    return _clamp_limit(limit, RUNS_LIMIT_MAX)
 
 
 def parse_types_param(types: str | list[str] | None) -> list[str] | None:
