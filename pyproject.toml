@@ -34,6 +34,7 @@ classifiers = [
 test = [
     "pytest >= 8.0",
     "httpx >= 0.27",
+    "hypothesis >= 6.0",  # three test modules use it
 ]
 
 [project.scripts]
