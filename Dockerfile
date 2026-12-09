@@ -3,6 +3,11 @@
 # of the Nornir monorepo, so this image stays small.
 FROM python:3.14-slim-bookworm
 
+# The nornir-builddashboard commit this image was built from (start-dashboard.ps1 passes it).
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/jamesra/nornir-builddashboard" \
+      org.opencontainers.image.revision="${SOURCE_REVISION}"
+
 ENV PIP_NO_CACHE_DIR=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
