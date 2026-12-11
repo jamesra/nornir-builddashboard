@@ -264,15 +264,11 @@ function compareRuns(a, b) {
   if (aActive !== bActive) return aActive - bActive;
 
   if (aActive === 0) {
-    // James, 2026-12-11: active runs order by overall progress only, never by latest message, so several builds
-    // don't keep reshuffling the list. Furthest along first; runs with no progress yet after them; ties by name.
-    const aFraction = computeProgressFraction(a);
-    const bFraction = computeProgressFraction(b);
-    const aKnown = aFraction !== null && aFraction !== undefined;
-    const bKnown = bFraction !== null && bFraction !== undefined;
-    if (aKnown !== bKnown) return aKnown ? -1 : 1;
-    if (aKnown && aFraction !== bFraction) return bFraction - aFraction;
-    return compareRunNames(a, b);
+    // James, 2026-12-11: the list must stop reordering on every message. Active runs keep a fixed place: oldest
+    // start first (a new build joins at the bottom), ties by name. Not progress_fraction: it is the current
+    // stage's fraction, resets per stage and comes and goes with tracks, so it reshuffled the list (ee74c2c).
+    const started = runStartTs(a) - runStartTs(b);
+    return started !== 0 ? started : compareRunNames(a, b);
   }
 
   // Finished runs: newest start first (fixed once they end).
