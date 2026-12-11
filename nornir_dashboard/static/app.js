@@ -264,11 +264,26 @@ function compareRuns(a, b) {
   if (aActive !== bActive) return aActive - bActive;
 
   if (aActive === 0) {
-    const activity = runLastSeenTs(b) - runLastSeenTs(a);
-    if (activity !== 0) return activity;
+    // James, 2026-12-11: active runs order by overall progress only, never by latest message, so several builds
+    // don't keep reshuffling the list. Furthest along first; runs with no progress yet after them; ties by name.
+    const aFraction = computeProgressFraction(a);
+    const bFraction = computeProgressFraction(b);
+    const aKnown = aFraction !== null && aFraction !== undefined;
+    const bKnown = bFraction !== null && bFraction !== undefined;
+    if (aKnown !== bKnown) return aKnown ? -1 : 1;
+    if (aKnown && aFraction !== bFraction) return bFraction - aFraction;
+    return compareRunNames(a, b);
   }
 
-  return runStartTs(b) - runStartTs(a);
+  // Finished runs: newest start first (fixed once they end).
+  const started = runStartTs(b) - runStartTs(a);
+  return started !== 0 ? started : compareRunNames(a, b);
+}
+
+/** Stable tie-break: pipeline, then volume path, then run id. */
+function compareRunNames(a, b) {
+  const key = (run) => `${run.pipeline || ""}\u0000${run.volumepath || ""}\u0000${run.run_id || ""}`;
+  return key(a).localeCompare(key(b));
 }
 
 function upsertRun(run) {
